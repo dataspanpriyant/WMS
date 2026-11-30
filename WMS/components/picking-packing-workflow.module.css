@@ -1,0 +1,469 @@
+.workflowContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+}
+
+/* Sorting & Filter Toolbar */
+.toolbarCard {
+  background: var(--ds-white);
+  border: 1px solid var(--ds-subtle-background);
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  box-shadow: 0 1px 3px var(--ds-neutral-05);
+}
+
+.toolbarHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--ds-subtle-background);
+}
+
+.toolbarTitle {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ds-slate-blue);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.selectionControls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.selectionBadge {
+  background: var(--ds-white);
+  color: var(--ds-slate-blue);
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  border: 1px solid var(--ds-subtle-background);
+}
+
+.btnSmall {
+  background: var(--ds-white);
+  border: 1px solid var(--ds-subtle-background);
+  color: var(--ds-slate-blue);
+  padding: 0.25rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btnSmall:hover {
+  background: var(--ds-primary-blue-hover);
+  border-color: var(--ds-subtle-background);
+  color: var(--ds-dark-text);
+}
+
+.btnSmallActive {
+  background: var(--ds-primary-blue);
+  border-color: var(--ds-primary-blue);
+  color: var(--ds-white);
+}
+
+.btnSmallActive:hover {
+  background: var(--ds-primary-blue-hover);
+  color: var(--ds-white);
+}
+
+.controlsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.controlGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.controlLabel {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ds-slate-blue);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.btnGroup {
+  display: inline-flex;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--ds-subtle-background);
+}
+
+.btnGroupItem {
+  background: var(--ds-white);
+  border: none;
+  border-right: 1px solid var(--ds-subtle-background);
+  padding: 0.35rem 0.65rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ds-slate-blue);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btnGroupItem:last-child {
+  border-right: none;
+}
+
+.btnGroupItem:hover {
+  background: var(--ds-primary-blue-hover);
+  color: var(--ds-dark-text);
+}
+
+.btnGroupItemActive {
+  background: var(--ds-primary-blue);
+  color: var(--ds-white);
+  font-weight: 600;
+}
+
+.btnGroupItemActive:hover {
+  background: var(--ds-primary-blue-hover);
+  color: var(--ds-white);
+}
+
+/* Section Header */
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.sectionTitle {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--ds-dark-text);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sectionDesc {
+  font-size: 0.85rem;
+  color: var(--ds-slate-blue);
+  margin-top: 0.15rem;
+}
+
+/* Consolidated Picking Grid */
+.consolidatedGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.consolidatedCard {
+  background: var(--ds-white);
+  border: 1px solid var(--ds-subtle-background);
+  border-radius: 8px;
+  padding: 1.25rem;
+  box-shadow: 0 1px 3px var(--ds-neutral-05);
+  transition: border-color 0.2s;
+}
+
+.consolidatedCard:hover {
+  border-color: var(--ds-subtle-background);
+}
+
+.consolidatedCardShortage {
+  border-left: 4px solid var(--ds-subtle-background);
+  background: var(--ds-white);
+}
+
+.cardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.productIdentity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.productName {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ds-dark-text);
+}
+
+.productSku {
+  font-size: 0.82rem;
+  color: var(--ds-slate-blue);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.quantitiesSummary {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  background: var(--ds-white);
+  padding: 0.5rem 0.85rem;
+  border-radius: 6px;
+  border: 1px solid var(--ds-subtle-background);
+}
+
+.qtyStat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.qtyStatLabel {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--ds-slate-blue);
+}
+
+.qtyStatVal {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ds-dark-text);
+}
+
+.qtyStatValHighlight {
+  color: var(--ds-slate-blue);
+}
+
+.qtyStatValRemaining {
+  color: var(--ds-slate-blue);
+}
+
+.qtyStatValComplete {
+  color: var(--ds-slate-blue);
+}
+
+/* Location Chips */
+.locationSection {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ds-subtle-background);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.locationTitle {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ds-slate-blue);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.locationList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.locationChip {
+  background: var(--ds-white);
+  border: 1px solid var(--ds-subtle-background);
+  border-radius: 6px;
+  padding: 0.4rem 0.7rem;
+  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.zoneBadge {
+  background: var(--ds-slate-blue);
+  color: var(--ds-white);
+  font-weight: 700;
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+}
+
+.batchBadge {
+  background: var(--ds-light-background);
+  color: var(--ds-slate-blue);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+}
+
+.expiryBadge {
+  color: var(--ds-slate-blue);
+  font-size: 0.75rem;
+}
+
+.expiryExpired {
+  color: var(--ds-slate-blue);
+  font-weight: 700;
+}
+
+/* Accordion of Contributing Orders */
+.accordionToggle {
+  margin-top: 0.75rem;
+  background: none;
+  border: none;
+  color: var(--ds-slate-blue);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+}
+
+.accordionToggle:hover {
+  text-decoration: underline;
+}
+
+.contributingOrdersTable {
+  margin-top: 0.6rem;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  background: var(--ds-white);
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--ds-subtle-background);
+}
+
+.contributingOrdersTable th {
+  background: var(--ds-white);
+  padding: 0.45rem 0.75rem;
+  text-align: left;
+  font-weight: 600;
+  color: var(--ds-slate-blue);
+  border-bottom: 1px solid var(--ds-subtle-background);
+}
+
+.contributingOrdersTable td {
+  padding: 0.45rem 0.75rem;
+  border-bottom: 1px solid var(--ds-subtle-background);
+  color: var(--ds-dark-text);
+}
+
+.contributingOrdersTable tr:last-child td {
+  border-bottom: none;
+}
+
+/* Shortage Notice */
+.shortageAlert {
+  background: var(--ds-white);
+  border: 1px solid var(--ds-subtle-background);
+  color: var(--ds-slate-blue);
+  padding: 0.6rem 0.9rem;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+/* Readiness Badges for Packing */
+.badgeReady {
+  background: var(--ds-light-background);
+  color: var(--ds-slate-blue);
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  border: 1px solid var(--ds-subtle-background);
+  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.badgePartial {
+  background: var(--ds-light-background);
+  color: var(--ds-slate-blue);
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  border: 1px solid var(--ds-subtle-background);
+  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.badgePacked {
+  background: var(--ds-light-background);
+  color: var(--ds-slate-blue);
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  border: 1px solid var(--ds-subtle-background);
+  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* Empty State */
+.emptyCard {
+  background: var(--ds-white);
+  border: 2px dashed var(--ds-subtle-background);
+  border-radius: 8px;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  color: var(--ds-slate-blue);
+  font-size: 0.9rem;
+}
+
+/* Checkbox styling */
+.checkboxLabel {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkboxInput {
+  width: 1.05rem;
+  height: 1.05rem;
+  cursor: pointer;
+  accent-color: var(--ds-primary-blue);
+}
+
+/* Line items list inside order table */
+.orderLinesList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.orderLineItem {
+  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.orderLineQty {
+  background: var(--ds-white);
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
