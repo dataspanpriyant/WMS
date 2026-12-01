@@ -57,6 +57,7 @@ import { DEFAULT_GLOBAL_SHELF_LIFE_DAYS, resolveReceivingDates } from "@/lib/rec
 import WarehouseSpaceMap from "./warehouse-space-map";
 import ConsolidatedPicking from "./consolidated-picking";
 import DecisionSimulator from "./decision-simulator";
+import SalesOrderDocument from "./sales-order-document";
 
 type PublicState = Omit<State, "users"> & {
   users: Omit<State["users"][number], "password">[];
@@ -91,7 +92,27 @@ const navigation = [
   { label: "ESL Management", icon: Settings2 },
   { label: "Decision Simulator", icon: Calculator },
 ];
-const navigationPage = (label: string) => label;
+const navigationPage = (label: string) => ({
+  dashboard: "Dashboard",
+  inbound: "Receiving",
+  receiving: "Receiving",
+  "shelf management": "Warehouse",
+  warehouse: "Warehouse",
+  "product inventory": "Inventory",
+  inventory: "Inventory",
+  pos: "POS",
+  "esl management": "ESL Management",
+  "decision simulator": "Decision Simulator",
+  order: "Order",
+  "picking and packing": "Picking & Packing",
+  "picking & packing": "Picking & Packing",
+  dispatch: "Dispatch",
+  return: "Return",
+  "store transfer": "Store Transfer",
+  routesync: "RouteSync",
+  team: "Team",
+  "vendor management": "Vendor Management",
+}[label.trim().toLowerCase()] || label);
 const navigationLabel = (page: string) => {
   const labels: Record<string, string> = {
     Receiving: "Inbound",
@@ -112,7 +133,6 @@ const sidebarNavigationLabel = (page: string) => {
   };
   return labels[page] || navigationLabel(page);
 };
-const isSidebarGlowItem = (page: string) => ["ESL Management", "Warehouse", "POS", "RouteSync", "Receiving"].includes(page);
 function Badge({ children }: { children: ReactNode }) {
   return <span className={"status " + dashboardStatusTone(tableText(children))}>{children}</span>;
 }
@@ -219,7 +239,7 @@ function Panel({
           <h2>{title}</h2>
           {description && <p>{description}</p>}
         </div>
-        <div className="inline-actions">{actions}</div>
+        <div className="inline-actions wms-action-toolbar">{actions}</div>
       </div>
       {banner}
       {children}
@@ -286,8 +306,7 @@ function parseCsvRecords(text: string): Record<string, string>[] {
   });
 }
 export default function WarehouseDashboard({ initialPage = "Dashboard" }: { initialPage?: string }) {
-  const [active, setActive] = useState(initialPage),
-    [sidebarCollapsed, setSidebarCollapsed] = useState(false),
+  const [active, setActive] = useState(navigationPage(initialPage)),
     [state, setState] = useState<PublicState | null>(null),
     [user, setUser] = useState<Session | null>(null),
     [query, setQuery] = useState(""),
@@ -311,11 +330,11 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
     [posPaymentMethod, setPosPaymentMethod] = useState("Cash"),
     [posCart, setPosCart] = useState<Record<string, number>>({});
   const [modal, setModal] = useState<{
-      title: string;
-      type: string;
-      fields: Field[];
-      extra?: Record<string, unknown>;
-    } | null>(null),
+    title: string;
+    type: string;
+    fields: Field[];
+    extra?: Record<string, unknown>;
+  } | null>(null),
     [documentOrder, setDocumentOrder] = useState<Order | null>(null),
     [orderLines, setOrderLines] = useState<OrderLineDraft[]>([{ product: "", qty: "1" }]),
     [orderView, setOrderView] = useState<"sales" | "purchase">("sales"),
@@ -737,16 +756,16 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
     setManualError("");
   };
   const productField: Field = {
-      key: "product",
-      label: "Product",
-      options: naturalSort(s.products, (p) => p.name).map((p) => ({ value: p.id, label: `${p.name} · ${p.id}` })),
-    },
+    key: "product",
+    label: "Product",
+    options: naturalSort(s.products, (p) => p.name).map((p) => ({ value: p.id, label: `${p.name} · ${p.id}` })),
+  },
     qtyField: Field = { key: "qty", label: "Quantity", kind: "number" },
     reasonField: Field = { key: "reason", label: "Reason" },
     orderOptions = (statuses: string[]) =>
       s.orders
         .filter((o) => statuses.includes(o.status))
-        .sort((a,b) => a.id.localeCompare(b.id, undefined, {numeric:true}))
+        .sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }))
         .map((o) => ({
           value: o.id,
           label: `${o.id} · ${o.customer} · ${o.status}`,
@@ -865,17 +884,17 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
     setOrderWarehouse(warehouse);
   };
   const reserveForm = () =>
-    (setOrderLines([{ product: "", qty: "1" }]), setOrderWarehouse(warehouseScope === "ALL" ? "" : warehouseScope), open("Create order and reserve stock", "order", [
-      { key: "warehouse", label: "Warehouse", options: options(s.warehouses) },
-      { key: "orderType", label: "Order type", options: ["Customer Order", "Personal Shop Order"].map((x) => ({ value: x, label: x })) },
-      { key: "customer", label: "Customer (Customer Order only)", optional: true },
-      { key: "shop", label: "Company shop (Personal Shop Order only)", options: options(s.stores), optional: true },
-      { key: "shippingAddress", label: "Delivery address", optional: true },
-      { key: "shippingCity", label: "City", optional: true },
-      { key: "shippingPostalCode", label: "Postal code", optional: true },
-      { key: "shippingPhone", label: "Customer phone", optional: true },
-      { key: "shippingMethod", label: "Shipping method", optional: true },
-    ], { multiProduct: "order" }));
+  (setOrderLines([{ product: "", qty: "1" }]), setOrderWarehouse(warehouseScope === "ALL" ? "" : warehouseScope), open("Create order and reserve stock", "order", [
+    { key: "warehouse", label: "Warehouse", options: options(s.warehouses) },
+    { key: "orderType", label: "Order type", options: ["Customer Order", "Personal Shop Order"].map((x) => ({ value: x, label: x })) },
+    { key: "customer", label: "Customer (Customer Order only)", optional: true },
+    { key: "shop", label: "Company shop (Personal Shop Order only)", options: options(s.stores), optional: true },
+    { key: "shippingAddress", label: "Delivery address", optional: true },
+    { key: "shippingCity", label: "City", optional: true },
+    { key: "shippingPostalCode", label: "Postal code", optional: true },
+    { key: "shippingPhone", label: "Customer phone", optional: true },
+    { key: "shippingMethod", label: "Shipping method", optional: true },
+  ], { multiProduct: "order" }));
   const purchaseOrderForm = () => (setPurchaseOrderLines([{ product: "", qty: "1" }]), open("Create purchase order", "purchaseOrder", [
     { key: "id", label: "Purchase order number", value: "PO-" + today().replaceAll("-", "") + "-" + String(s.purchaseOrders.length + 1).padStart(3, "0") },
     { key: "supplier", label: "Vendor", options: options(s.suppliers) },
@@ -1077,55 +1096,55 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
           "Details",
         ]}
         rows={inventoryFilteredLots.map((l) => {
-        const product = s.products.find((item) => item.id === l.product);
-        const warehouse = lotWarehouse(s, l);
-        const vendor = inventoryVendorFor(l);
-        const status = inventoryStatusFor(l);
-        return [
-        <>
-          <strong>{product?.name || l.product}</strong>
-          <br />
-          <span className="inventory-secondary-text">{l.product}</span>
-        </>,
-        <div className="inventory-price-cell">
-          <strong>₹{(product?.price || 0).toLocaleString("en-IN")}</strong>
-          <span>{product?.promotion || "No promotion"}</span>
-        </div>,
-        <>
-          <strong>{vendor.name}</strong>
-          <br />
-          <span className="inventory-secondary-text">{vendor.id}</span>
-        </>,
-        <>
-          <strong>{l.id}</strong>
-          <br />
-          <span className="inventory-secondary-text">{l.batch}</span>
-        </>,
-        <>
-          <strong>{warehouse}</strong>
-          <br />
-          <span className="inventory-secondary-text">{l.location}</span>
-        </>,
-        <div className="inventory-stock-position">
-          <strong>{l.qty.toLocaleString()} units</strong>
-          <span>{available(l).toLocaleString()} available · {l.reserved.toLocaleString()} reserved</span>
-        </div>,
-        <span className={status === "Expired" ? "inventory-expiry expired" : "inventory-expiry"}>{l.expiry}</span>,
-        <div className="inline-actions">
-          <span className={`status ${dashboardStatusTone(status)}`}>{status}</span>
-          {l.expiry < today() && l.qty > 0 && can(user.role, "quarantine") &&
-            <button className="row-link" onClick={() => {
-              if (window.confirm(`Move lot ${l.id} (${l.qty} units) to quarantine?`))
-                void action({ type: "quarantineLot", lot: l.id });
-            }}>Move to quarantine</button>}
-        </div>,
-        <div className="inventory-detail-cell">
-          {product && can(user.role, "master") && <button className="row-link" onClick={() => updateProductPriceForm(product)}>Edit price</button>}
-          <button className="inventory-detail-button" onClick={() => setInventoryExpandedLot(l.id)} aria-haspopup="dialog">
-            View
-          </button>
-        </div>,
-      ];
+          const product = s.products.find((item) => item.id === l.product);
+          const warehouse = lotWarehouse(s, l);
+          const vendor = inventoryVendorFor(l);
+          const status = inventoryStatusFor(l);
+          return [
+            <>
+              <strong>{product?.name || l.product}</strong>
+              <br />
+              <span className="inventory-secondary-text">{l.product}</span>
+            </>,
+            <div className="inventory-price-cell">
+              <strong>₹{(product?.price || 0).toLocaleString("en-IN")}</strong>
+              <span>{product?.promotion || "No promotion"}</span>
+            </div>,
+            <>
+              <strong>{vendor.name}</strong>
+              <br />
+              <span className="inventory-secondary-text">{vendor.id}</span>
+            </>,
+            <>
+              <strong>{l.id}</strong>
+              <br />
+              <span className="inventory-secondary-text">{l.batch}</span>
+            </>,
+            <>
+              <strong>{warehouse}</strong>
+              <br />
+              <span className="inventory-secondary-text">{l.location}</span>
+            </>,
+            <div className="inventory-stock-position">
+              <strong>{l.qty.toLocaleString()} units</strong>
+              <span>{available(l).toLocaleString()} available · {l.reserved.toLocaleString()} reserved</span>
+            </div>,
+            <span className={status === "Expired" ? "inventory-expiry expired" : "inventory-expiry"}>{l.expiry}</span>,
+            <div className="inline-actions">
+              <span className={`status ${dashboardStatusTone(status)}`}>{status}</span>
+              {l.expiry < today() && l.qty > 0 && can(user.role, "quarantine") &&
+                <button className="row-link" onClick={() => {
+                  if (window.confirm(`Move lot ${l.id} (${l.qty} units) to quarantine?`))
+                    void action({ type: "quarantineLot", lot: l.id });
+                }}>Move to quarantine</button>}
+            </div>,
+            <div className="inventory-detail-cell">
+              {product && can(user.role, "master") && <button className="row-link" onClick={() => updateProductPriceForm(product)}>Edit price</button>}
+              <button className="inventory-detail-button" onClick={() => setInventoryExpandedLot(l.id)} aria-haspopup="dialog">
+                View
+              </button>
+            </div>,
+          ];
         })}
       />
       {expandedInventoryLot && (() => {
@@ -1664,23 +1683,23 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
               <Badge>{a.status}</Badge>,
               a.status === "Pending"
                 ? button("Review", "approve", () =>
-                    open(
-                      "Review inventory request",
-                      "approve",
-                      [
-                        {
-                          key: "decision",
-                          label: "Decision",
-                          options: [
-                            { value: "Approve", label: "Approve" },
-                            { value: "Reject", label: "Reject" },
-                          ],
-                        },
-                        reasonField,
-                      ],
-                      { request: a.id },
-                    ),
-                  )
+                  open(
+                    "Review inventory request",
+                    "approve",
+                    [
+                      {
+                        key: "decision",
+                        label: "Decision",
+                        options: [
+                          { value: "Approve", label: "Approve" },
+                          { value: "Reject", label: "Reject" },
+                        ],
+                      },
+                      reasonField,
+                    ],
+                    { request: a.id },
+                  ),
+                )
                 : null,
             ])}
           />
@@ -1703,16 +1722,18 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
     const posTax = Math.round(posSubtotal * 0.18 * 100) / 100;
     const posTotal = posSubtotal + posTax;
     const posProductMark = (name: string, category: string) => {
-      if (/headphone/i.test(name)) return "🎧";
-      if (/pour-over|coffee/i.test(name)) return "☕";
-      if (/backpack/i.test(name)) return "🎒";
-      if (/blanket|bedsheet/i.test(name)) return "🛏️";
-      if (/spice|masala/i.test(name)) return "🧂";
-      if (/bottle/i.test(name)) return "🧴";
-      if (/yoga/i.test(name)) return "🧘";
-      if (/planter/i.test(name)) return "🪴";
-      if (/raincoat/i.test(name)) return "🧥";
-      return /electronics/i.test(category) ? "◉" : /home|living/i.test(category) ? "⌂" : "◆";
+      if (/milk|yogurt/i.test(name)) return "🥛";
+      if (/rice|lentils|flour|quinoa|pasta/i.test(name)) return "🌾";
+      if (/coffee|tea/i.test(name)) return "☕";
+      if (/soap|towels/i.test(name)) return "🧼";
+      if (/energy bars|nuts|crackers/i.test(name)) return "🥜";
+      if (/honey|jam/i.test(name)) return "🍯";
+      if (/juice/i.test(name)) return "🧃";
+      if (/olive oil|vinegar/i.test(name)) return "🫒";
+      if (/bread/i.test(name)) return "🍞";
+      if (/zucchini/i.test(name)) return "🥒";
+      if (/beverage|dairy/i.test(category)) return "🥤";
+      return "🛒";
     };
     const attachPosTerminal = () => open("Attach POS terminal", "posTerminal", [
       { key: "id", label: "POS terminal ID" },
@@ -1885,10 +1906,12 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
               { key: "order", label: "Dispatched order", options: orderOptions(["Dispatched"]) },
               productField,
               qtyField,
-              { key: "disposition", label: "Inspection decision", options: [
-                { value: "Restock", label: "Passed — send to Receiving for putaway" },
-                { value: "Quarantine", label: "Failed — isolate from available stock" },
-              ] },
+              {
+                key: "disposition", label: "Inspection decision", options: [
+                  { value: "Restock", label: "Passed — send to Receiving for putaway" },
+                  { value: "Quarantine", label: "Failed — isolate from available stock" },
+                ]
+              },
               { key: "batch", label: "Returned batch (required for restock)" },
               { key: "expiry", label: "Expiry (required for restock)", kind: "date" },
               { key: "returnReference", label: "Return / RMA reference", optional: true },
@@ -2079,23 +2102,23 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
               return [
                 l.id,
                 s.warehouses.find((w) => w.id === l.warehouse)?.name ||
-                  l.warehouse,
+                l.warehouse,
                 l.kind,
                 `${used} / ${l.capacity}`,
                 `${Math.round((used / l.capacity) * 100)}%`,
                 <div className="inline-actions"><button className="secondary-button" onClick={() => open(
-                    "Edit location capacity",
-                    "updateMaster",
-                    [
-                      {
-                        key: "capacity",
-                        label: "Capacity in units",
-                        kind: "number",
-                        value: String(l.capacity),
-                      },
-                    ],
-                    { entity: "Location", id: l.id },
-                  )}>Capacity</button><button className="secondary-button danger-button" disabled={used > 0} title={used > 0 ? "Move stock before deleting" : "Delete empty location"} onClick={() => { if (window.confirm(`Delete location ${l.id}?`)) action({ type: "deleteMaster", entity: "Location", id: l.id }); }}>Delete</button></div>,
+                  "Edit location capacity",
+                  "updateMaster",
+                  [
+                    {
+                      key: "capacity",
+                      label: "Capacity in units",
+                      kind: "number",
+                      value: String(l.capacity),
+                    },
+                  ],
+                  { entity: "Location", id: l.id },
+                )}>Capacity</button><button className="secondary-button danger-button" disabled={used > 0} title={used > 0 ? "Move stock before deleting" : "Delete empty location"} onClick={() => { if (window.confirm(`Delete location ${l.id}?`)) action({ type: "deleteMaster", entity: "Location", id: l.id }); }}>Delete</button></div>,
               ];
             })}
           />
@@ -2204,61 +2227,61 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
     const activeUsers = s.users.filter((member) => member.active);
     content = (
       <>
-      <div className="workflow-summary-bar"><span><strong>{activeUsers.length}</strong> active users</span><span><strong>{activeUsers.filter((member) => member.role === "Operator").length}</strong> operators</span><span><strong>{activeUsers.filter((member) => member.role === "Supervisor").length}</strong> supervisors</span><span><strong>{s.users.filter((member) => !member.active).length}</strong> disabled</span></div>
-      <Panel
-        title="Users and access roles"
-        description="Manage who can operate the warehouse. Admins control access; supervisors approve work; operators execute assigned tasks; viewers can only read."
-        actions={button("Add user", "user", () =>
-          open("Create warehouse user", "user", [
-            { key: "id", label: "User ID" },
-            { key: "name", label: "Full name" },
-            {
-              key: "role",
-              label: "Role",
-              options: ["Admin", "Supervisor", "Operator", "Viewer"].map(
-                (x) => ({ value: x, label: x }),
+        <div className="workflow-summary-bar"><span><strong>{activeUsers.length}</strong> active users</span><span><strong>{activeUsers.filter((member) => member.role === "Operator").length}</strong> operators</span><span><strong>{activeUsers.filter((member) => member.role === "Supervisor").length}</strong> supervisors</span><span><strong>{s.users.filter((member) => !member.active).length}</strong> disabled</span></div>
+        <Panel
+          title="Users and access roles"
+          description="Manage who can operate the warehouse. Admins control access; supervisors approve work; operators execute assigned tasks; viewers can only read."
+          actions={button("Add user", "user", () =>
+            open("Create warehouse user", "user", [
+              { key: "id", label: "User ID" },
+              { key: "name", label: "Full name" },
+              {
+                key: "role",
+                label: "Role",
+                options: ["Admin", "Supervisor", "Operator", "Viewer"].map(
+                  (x) => ({ value: x, label: x }),
+                ),
+              },
+            ]),
+          )}
+        >
+          <Table
+            headers={["User ID", "Name", "Role", "Status", "Manage"]}
+            rows={s.users.map((u) => [
+              u.id,
+              u.name,
+              <Badge>{u.role}</Badge>,
+              u.active ? "Active" : "Disabled",
+              button("Edit", "userUpdate", () =>
+                open(
+                  "Manage user",
+                  "userUpdate",
+                  [
+                    { key: "name", label: "Full name", value: u.name },
+                    {
+                      key: "role",
+                      label: "Role",
+                      value: u.role,
+                      options: ["Admin", "Supervisor", "Operator", "Viewer"].map(
+                        (x) => ({ value: x, label: x }),
+                      ),
+                    },
+                    {
+                      key: "active",
+                      label: "Account status",
+                      value: u.active ? "Active" : "Disabled",
+                      options: ["Active", "Disabled"].map((x) => ({
+                        value: x,
+                        label: x,
+                      })),
+                    },
+                  ],
+                  { id: u.id },
+                ),
               ),
-            },
-          ]),
-        )}
-      >
-        <Table
-          headers={["User ID", "Name", "Role", "Status", "Manage"]}
-          rows={s.users.map((u) => [
-            u.id,
-            u.name,
-            <Badge>{u.role}</Badge>,
-            u.active ? "Active" : "Disabled",
-            button("Edit", "userUpdate", () =>
-              open(
-                "Manage user",
-                "userUpdate",
-                [
-                  { key: "name", label: "Full name", value: u.name },
-                  {
-                    key: "role",
-                    label: "Role",
-                    value: u.role,
-                    options: ["Admin", "Supervisor", "Operator", "Viewer"].map(
-                      (x) => ({ value: x, label: x }),
-                    ),
-                  },
-                  {
-                    key: "active",
-                    label: "Account status",
-                    value: u.active ? "Active" : "Disabled",
-                    options: ["Active", "Disabled"].map((x) => ({
-                      value: x,
-                      label: x,
-                    })),
-                  },
-                ],
-                { id: u.id },
-              ),
-            ),
-          ])}
-        />
-      </Panel>
+            ])}
+          />
+        </Panel>
       </>
     );
   }
@@ -2313,26 +2336,26 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
                           value:
                             x.system === "ERP"
                               ? JSON.stringify(
-                                  {
-                                    entity: "Purchase order",
-                                    id: "PO-100",
-                                    supplier: "SUP-01",
-                                    product: "WH-2401-BLK",
-                                    qty: 10,
-                                  },
-                                  null,
-                                  2,
-                                )
+                                {
+                                  entity: "Purchase order",
+                                  id: "PO-100",
+                                  supplier: "SUP-01",
+                                  product: "WH-2401-BLK",
+                                  qty: 10,
+                                },
+                                null,
+                                2,
+                              )
                               : JSON.stringify(
-                                  {
-                                    entity: "Store stock",
-                                    store: "STORE-01",
-                                    product: "WH-2401-BLK",
-                                    qty: 20,
-                                  },
-                                  null,
-                                  2,
-                                ),
+                                {
+                                  entity: "Store stock",
+                                  store: "STORE-01",
+                                  product: "WH-2401-BLK",
+                                  qty: 20,
+                                },
+                                null,
+                                2,
+                              ),
                         },
                       ],
                       { system: x.system },
@@ -2346,23 +2369,23 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
                       `${x.system.toLowerCase()}-feed.json`,
                       x.system === "ESL"
                         ? s.products.map((p) => ({
-                            sku: p.id,
-                            price: p.price,
-                            promotion: p.promotion,
-                            shelfStock: s.lots
-                              .filter(
-                                (l) =>
-                                  l.product === p.id &&
-                                  s.locations.find((x) => x.id === l.location)
-                                    ?.kind === "Pick face",
-                              )
-                              .reduce((n, l) => n + available(l), 0),
-                          }))
+                          sku: p.id,
+                          price: p.price,
+                          promotion: p.promotion,
+                          shelfStock: s.lots
+                            .filter(
+                              (l) =>
+                                l.product === p.id &&
+                                s.locations.find((x) => x.id === l.location)
+                                  ?.kind === "Pick face",
+                            )
+                            .reduce((n, l) => n + available(l), 0),
+                        }))
                         : {
-                            stock: s.lots,
-                            movements: s.events,
-                            storeStock: s.storeStock,
-                          },
+                          stock: s.lots,
+                          movements: s.events,
+                          storeStock: s.storeStock,
+                        },
                     )
                   }
                 >
@@ -2413,16 +2436,20 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
     content = (
       <>
         <div className="workflow-summary-bar"><span><strong>{s.transfers.filter((transfer) => ["Draft", "Requested"].includes(transfer.status)).length}</strong> awaiting approval</span><span><strong>{s.transfers.filter((transfer) => ["Approved", "Picked", "Packed"].includes(transfer.status)).length}</strong> in fulfilment</span><span><strong>{s.transfers.filter((transfer) => transfer.status === "In Transit").length}</strong> in transit</span><span><strong>{s.transfers.filter((transfer) => transfer.status === "Received with Discrepancy").length}</strong> discrepancies</span></div>
-        <Panel title="Transfer control" description="Move stock between shops or from a warehouse to a shop. Approval comes before dispatch; destination stock updates only after receipt confirmation." actions={<div className="inline-actions">{button("Create shop transfer", "transfer", () => { setTransferLines([{ product: "", qty: "1" }]); open("Create shop transfer", "transfer", [
-          { key: "action", label: "Action", value: "create" },
-          { key: "source", label: "Source shop", options: options(s.stores) },
-          { key: "destination", label: "Destination shop", options: options(s.stores) },
-        ], { multiProduct: "transfer" }); })}{button("Create warehouse → store", "transfer", () => { setTransferLines([{ product: "", qty: "1" }]); open("Create warehouse to store transfer", "transfer", [
-          { key: "action", label: "Action", value: "createWarehouse" }, { key: "sourceWarehouse", label: "Source warehouse", options: options(s.warehouses) }, { key: "destination", label: "Destination store", options: options(s.stores) },
-        ], { multiProduct: "transferWarehouse" }); })}</div>}>
-          <Table headers={["Reference", "Source", "Destination", "Lines", "Status", "Next action"]} searchPlaceholder="Search transfers…" rows={s.transfers.map((transfer) => [transfer.id, transfer.sourceType === "Warehouse" ? `${transfer.source} (warehouse)` : transfer.source, transfer.destination, transfer.lines.map((line) => `${s.products.find((product) => product.id === line.product)?.name || line.product} × ${line.qty}`).join(" · "), <Badge>{transfer.status}</Badge>, <div className="inline-actions">{transfer.status === "Draft" && button("Approve", "transfer", () => action({ type: "transfer", action: "approve", transfer: transfer.id }))}{transfer.status === "Draft" && button("Cancel", "transfer", () => action({ type: "transfer", action: "cancel", transfer: transfer.id }))}{transfer.sourceType === "Warehouse" && transfer.status === "Approved" && button("Pick", "transfer", () => action({ type: "transfer", action: "pick", transfer: transfer.id }))}{transfer.sourceType === "Warehouse" && transfer.status === "Picked" && button("Pack", "transfer", () => action({ type: "transfer", action: "pack", transfer: transfer.id }))}{((transfer.sourceType === "Warehouse" && transfer.status === "Packed") || (transfer.sourceType !== "Warehouse" && transfer.status === "Approved")) && button("Dispatch", "transfer", () => action({ type: "transfer", action: "dispatch", transfer: transfer.id }))}{["In Transit", "Dispatched"].includes(transfer.status) && button("Confirm receipt", "transfer", () => { setTransferReceiveLines(transfer.lines.map((line) => ({ product: line.product, qty: String(line.qty) }))); open("Confirm transfer receipt", "transfer", [{ key: "action", label: "Action", value: "receive" }, { key: "transfer", label: "Transfer", value: transfer.id }, { key: "reason", label: "Discrepancy reason", optional: true }], { multiProduct: "transferReceive" }); })}</div>])}/>
+        <Panel title="Transfer control" description="Move stock between shops or from a warehouse to a shop. Approval comes before dispatch; destination stock updates only after receipt confirmation." actions={<div className="inline-actions">{button("Create shop transfer", "transfer", () => {
+          setTransferLines([{ product: "", qty: "1" }]); open("Create shop transfer", "transfer", [
+            { key: "action", label: "Action", value: "create" },
+            { key: "source", label: "Source shop", options: options(s.stores) },
+            { key: "destination", label: "Destination shop", options: options(s.stores) },
+          ], { multiProduct: "transfer" });
+        })}{button("Create warehouse → store", "transfer", () => {
+          setTransferLines([{ product: "", qty: "1" }]); open("Create warehouse to store transfer", "transfer", [
+            { key: "action", label: "Action", value: "createWarehouse" }, { key: "sourceWarehouse", label: "Source warehouse", options: options(s.warehouses) }, { key: "destination", label: "Destination store", options: options(s.stores) },
+          ], { multiProduct: "transferWarehouse" });
+        })}</div>}>
+          <Table headers={["Reference", "Source", "Destination", "Lines", "Status", "Next action"]} searchPlaceholder="Search transfers…" rows={s.transfers.map((transfer) => [transfer.id, transfer.sourceType === "Warehouse" ? `${transfer.source} (warehouse)` : transfer.source, transfer.destination, transfer.lines.map((line) => `${s.products.find((product) => product.id === line.product)?.name || line.product} × ${line.qty}`).join(" · "), <Badge>{transfer.status}</Badge>, <div className="inline-actions">{transfer.status === "Draft" && button("Approve", "transfer", () => action({ type: "transfer", action: "approve", transfer: transfer.id }))}{transfer.status === "Draft" && button("Cancel", "transfer", () => action({ type: "transfer", action: "cancel", transfer: transfer.id }))}{transfer.sourceType === "Warehouse" && transfer.status === "Approved" && button("Pick", "transfer", () => action({ type: "transfer", action: "pick", transfer: transfer.id }))}{transfer.sourceType === "Warehouse" && transfer.status === "Picked" && button("Pack", "transfer", () => action({ type: "transfer", action: "pack", transfer: transfer.id }))}{((transfer.sourceType === "Warehouse" && transfer.status === "Packed") || (transfer.sourceType !== "Warehouse" && transfer.status === "Approved")) && button("Dispatch", "transfer", () => action({ type: "transfer", action: "dispatch", transfer: transfer.id }))}{["In Transit", "Dispatched"].includes(transfer.status) && button("Confirm receipt", "transfer", () => { setTransferReceiveLines(transfer.lines.map((line) => ({ product: line.product, qty: String(line.qty) }))); open("Confirm transfer receipt", "transfer", [{ key: "action", label: "Action", value: "receive" }, { key: "transfer", label: "Transfer", value: transfer.id }, { key: "reason", label: "Discrepancy reason", optional: true }], { multiProduct: "transferReceive" }); })}</div>])} />
         </Panel>
-        <Panel title="Shop stock" description="In-transit stock is excluded until the destination confirms receipt."><Table headers={["Shop", "SKU", "Quantity"]} rows={s.storeStock.map((x) => [x.store, x.product, x.qty])}/></Panel>
+        <Panel title="Shop stock" description="In-transit stock is excluded until the destination confirms receipt."><Table headers={["Shop", "SKU", "Quantity"]} rows={s.storeStock.map((x) => [x.store, x.product, x.qty])} /></Panel>
       </>
     );
   else
@@ -2513,26 +2540,14 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
     );
   return (
     <div className="app-shell">
-      <aside className={`sidebar${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
-        <button
-          type="button"
-          onClick={() => {
-            const nextCollapsed = !sidebarCollapsed;
-            if (nextCollapsed) setNavGroupsOpen({ Operations: true, Fulfilment: true, Workspace: true });
-            setSidebarCollapsed(nextCollapsed);
-          }}
-          className="brand"
-          aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          aria-expanded={!sidebarCollapsed}
-        >
-          <div className="brand-mark">
-            <Boxes size={21} />
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-lockup">
+            <img className="brand-logo" src="/dataspan-logo.png" alt="Dataspan Technologies WMS" />
+            <span className="brand-product">WMS</span>
+            <img className="brand-symbol" src="/dataspan-mark.png" alt="" aria-hidden="true" />
           </div>
-          <span className="brand-copy">
-            <strong>Dataspan <span className="brand-period">WMS</span></strong>
-            <small>by Dataspan Technologies</small>
-          </span>
-        </button>
+        </div>
         <nav aria-label="Main navigation">
           {[
             { label: "Operations", items: ["Dashboard", "Receiving", "Warehouse", "Inventory", "POS", "ESL Management", "Decision Simulator"] },
@@ -2541,6 +2556,7 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
           ].map((group) => (
             <div className={`nav-group nav-group-${group.label.toLowerCase()} ${navGroupsOpen[group.label] ? "open" : "closed"}`} key={group.label}>
               <button type="button" className="nav-group-toggle" title={`${navGroupsOpen[group.label] ? "Collapse" : "Expand"} ${group.label}`} aria-label={`${navGroupsOpen[group.label] ? "Collapse" : "Expand"} ${group.label} navigation`} aria-expanded={navGroupsOpen[group.label]} onClick={() => setNavGroupsOpen((current) => ({ ...current, [group.label]: !current[group.label] }))}>
+                {group.label === "Operations" ? <LayoutDashboard size={20} aria-hidden="true" /> : group.label === "Fulfilment" ? <Boxes size={20} aria-hidden="true" /> : <Settings2 size={20} aria-hidden="true" />}
                 <span className="nav-label">{group.label}</span>
                 <ChevronRight size={14} />
               </button>
@@ -2548,10 +2564,10 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
                 const item = navigation.find((entry) => entry.label === label);
                 if (!item) return null;
                 const Icon = item.icon;
-                const itemClassName = isSidebarGlowItem(item.label) ? "nav-item nav-item-esl-alert" : "nav-item";
+                const itemClassName = ["nav-item", navigationPage(item.label) === active && "active"].filter(Boolean).join(" ");
                 const itemContent = <>
                   <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
-                  <span className={isSidebarGlowItem(item.label) ? "nav-esl-alert-text" : undefined}>{sidebarNavigationLabel(item.label)}</span>
+                  <span>{sidebarNavigationLabel(item.label)}</span>
                   {item.label === "Order" && <small>{s.orders.filter((o) => !["Dispatched", "Cancelled"].includes(o.status)).length}</small>}
                 </>;
                 if (item.label === "RouteSync") {
@@ -2562,6 +2578,7 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
                     title="Open RouteSync"
                     data-tooltip="RouteSync"
                     aria-label="Open RouteSync"
+                    aria-current={navigationPage(item.label) === active ? "page" : undefined}
                     key={item.label}
                     className={itemClassName}
                   >
@@ -2571,6 +2588,7 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
                 return <button
                   title={sidebarNavigationLabel(item.label)}
                   data-tooltip={sidebarNavigationLabel(item.label)}
+                  aria-current={navigationPage(item.label) === active ? "page" : undefined}
                   key={item.label}
                   onClick={() => {
                     setActive(navigationPage(item.label));
@@ -2603,7 +2621,7 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
           </div>
         </div>
       </aside>
-      <div className={`main-area${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
+      <div className="main-area">
         <header className="topbar">
           <div className="crumb">
             <span>Workspace</span>
@@ -2666,14 +2684,14 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
                 {notificationView === "full"
                   ? "Review inventory, expiry, receiving, fulfilment, and system alerts for the selected scope."
                   : active === "Dashboard"
-                  ? "Monitor stock, inbound activity, and fulfilment from one place."
-                  : active === "Receiving"
-                    ? "Capture inbound deliveries, verify quantities, and send stock to putaway."
-                    : active === "Warehouse"
-                      ? "Find shelf capacity, place incoming stock, and keep locations organised."
-                      : active === "Dispatch"
-                        ? "Release packed orders to the carrier and keep every shipment traceable."
-                        : "Connected operations. Accurate inventory. Every movement recorded."}
+                    ? "Monitor stock, inbound activity, and fulfilment from one place."
+                    : active === "Receiving"
+                      ? "Capture inbound deliveries, verify quantities, and send stock to putaway."
+                      : active === "Warehouse"
+                        ? "Find shelf capacity, place incoming stock, and keep locations organised."
+                        : active === "Dispatch"
+                          ? "Release packed orders to the carrier and keep every shipment traceable."
+                          : "Connected operations. Accurate inventory. Every movement recorded."}
               </p>
             </div>
             <div className="heading-actions">
@@ -2687,7 +2705,7 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
                 Excel export
               </button>}
               {notificationView !== "full" && active === "Dashboard" && <button className="primary-button dashboard-start-receiving-button" onClick={() => setActive("Receiving")}><ClipboardCheck size={15} /> Start receiving</button>}
-              {notificationView !== "full" && !["Receiving", "Warehouse", "Dispatch"].includes(active) && button("Create order", "order", createOrderChooser)}
+              {notificationView !== "full" && !["Receiving", "Warehouse", "Dispatch", "Decision Simulator"].includes(active) && button("Create order", "order", createOrderChooser)}
             </div>
           </section>
           {error && !modal && (
@@ -2810,9 +2828,9 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
           <footer className="dashboard-footer">
             <span>
               <MapPin size={13} />
-              Northstar Supply · {s.warehouses.length} warehouses
+              Dataspan WMS · {s.warehouses.length} warehouses
             </span>
-          <span className="dashboard-footer-brand"><strong>Dataspan WMS</strong><i>×</i><em>Dataspan Technologies</em><span>{user.role} · IST</span></span>
+            <span className="dashboard-footer-brand"><strong>Dataspan WMS</strong><i>×</i><em>Dataspan Technologies</em><span>{user.role} · IST</span></span>
           </footer>
         </main>
       </div>
@@ -3032,52 +3050,11 @@ export default function WarehouseDashboard({ initialPage = "Dashboard" }: { init
         </div>
       )}
       {documentOrder && (
-        <div className="modal-backdrop">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-label="Order documents"
-            className="panel form-dialog document-dialog"
-          >
-            <div className="panel-heading">
-              <h2>Order documents</h2>
-              <div className="inline-actions">
-                <button
-                  className="secondary-button"
-                  onClick={() => window.print()}
-                >
-                  Print documents
-                </button>
-                <button
-                  className="icon-button"
-                  aria-label="Close documents"
-                  onClick={() => setDocumentOrder(null)}
-                >
-                  <X size={17} />
-                </button>
-              </div>
-            </div>
-            <div className="print-document">
-              <div className="document-brand-row"><div className="brand">Dataspan WMS</div><span>WAREHOUSE OPERATIONS</span></div>
-              <div className="document-title-row"><div><span className="document-kicker">FULFILMENT DOCUMENTS</span><h2>Picking list &amp; dispatch note</h2><p>Prepared for warehouse handling and carrier handoff</p></div><div className="document-status">{documentOrder.status}</div></div>
-              <div className="document-meta-grid">
-                <div><span>Order reference</span><strong>{documentOrder.id}</strong></div>
-                <div><span>Customer</span><strong>{documentOrder.customer}</strong></div>
-                <div><span>Warehouse</span><strong>{documentOrder.warehouse || "All warehouses"}</strong></div>
-                <div><span>Picker</span><strong>{documentOrder.assignee || "Not assigned"}</strong></div>
-              </div>
-              <section className="document-section"><div className="document-section-heading"><div><span className="document-kicker">01 · PICKING LIST</span><h3>Items to collect</h3></div><strong>{documentOrder.picked} / {documentOrder.qty} units picked</strong></div>
-                <div className="document-order-summary"><div><span>SKU</span><strong>{documentOrder.product}</strong></div><div><span>Barcode</span><strong>{s.products.find((p) => p.id === documentOrder.product)?.barcode || "—"}</strong></div><div><span>Ordered quantity</span><strong>{documentOrder.qty}</strong></div><div><span>Picked quantity</span><strong>{documentOrder.picked}</strong></div></div>
-                <Table hideSearch headers={["Lot", "Batch", "Pick location", "Quantity"]} rows={documentOrder.allocations.map((a) => { const l = s.lots.find((l) => l.id === a.lot); return [a.lot, l?.batch || "—", l?.location || "—", a.qty]; })} />
-              </section>
-              <section className="document-section document-shipment-section"><div className="document-section-heading"><div><span className="document-kicker">02 · PACKAGE &amp; DISPATCH</span><h3>Shipment details</h3></div><strong>PKG-{documentOrder.id}</strong></div>
-                <div className="document-detail-grid"><div><span>Packaging</span><strong>{documentOrder.material || "Not specified"}</strong><small>{documentOrder.dimensions || "Dimensions not recorded"} · {documentOrder.weight || 0} kg</small></div><div><span>Carrier</span><strong>{documentOrder.courier || "Not assigned"}</strong><small>Tracking: {documentOrder.tracking || "Pending handoff"}</small></div><div><span>Delivery target</span><strong>{documentOrder.delivery || "Not specified"}</strong><small>{documentOrder.shippingMethod || "Standard delivery"}</small></div><div><span>Manifest</span><strong>{documentOrder.manifestReference || "Not created"}</strong><small>POD: {documentOrder.proofOfDelivery || "Pending"}</small></div></div>
-              </section>
-              {(documentOrder.shippingAddress || documentOrder.shippingCity || documentOrder.shippingPostalCode || documentOrder.shippingPhone) && <div className="document-address"><span className="document-kicker">SHIP TO</span><strong>{[documentOrder.shippingAddress, documentOrder.shippingCity, documentOrder.shippingPostalCode].filter(Boolean).join(", ")}</strong>{documentOrder.shippingPhone && <small>{documentOrder.shippingPhone}</small>}</div>}
-              <div className="document-footer"><span>Generated {new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST</span><span>Northstar Supply · Internal warehouse copy</span></div>
-            </div>
-          </section>
-        </div>
+        <SalesOrderDocument
+          order={documentOrder}
+          products={s.products}
+          onClose={() => setDocumentOrder(null)}
+        />
       )}
     </div>
   );

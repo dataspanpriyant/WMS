@@ -32,6 +32,17 @@ test("scenario blocks unavailable bins, over-capacity and lot mixing", () => {
   assert.throws(() => applyScenarioMoves({ ...data, lots: mixed }, [{ id: "M", lotId: "L1", productId: "P1", from: locations[0].id, to: locations[1].id, quantity: 1 }]), /batch|expiry/i);
 });
 
+test("staged capacity is recalculated before accepting the next move", () => {
+  const lots = [...baseLots, { id: "L3", product: "P1", batch: "B1", expiry: "2030-01-01", location: locations[0].id, warehouse: "W1", qty: 5, reserved: 0 }];
+  const data = { locations, lots, products: [], orders: [] };
+  assert.throws(() => applyScenarioMoves(data, [
+    { id: "M1", lotId: "L1", productId: "P1", from: locations[0].id, to: locations[2].id, quantity: 4 },
+    { id: "M2", lotId: "L3", productId: "P1", from: locations[0].id, to: locations[2].id, quantity: 5 },
+  ]), /capacity/i);
+  assert.equal(lots.find((lot) => lot.id === "L1").location, locations[0].id);
+  assert.equal(lots.find((lot) => lot.id === "L3").qty, 5);
+});
+
 test("swaps are atomic, capacity safe, and reject reserved stock", () => {
   const lots = [
     { id: "A", product: "PA", batch: "A", expiry: "2030", location: locations[0].id, qty: 5, reserved: 0 },

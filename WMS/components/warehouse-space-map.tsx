@@ -171,7 +171,11 @@ export default function WarehouseSpaceMap({ state, role, pendingId, setPendingId
   const usedPercent = warehouseCapacity.capacity ? Math.round(warehouseCapacity.occupied * 100 / warehouseCapacity.capacity) : 0;
   const managing = warehouse && can(role, "configureLayoutSection") && !pending && editLayout;
   const compact = !floorPlan;
-  const zones = useMemo(() => buildZones(state, warehouse), [state, warehouse]);
+  const rawZones = useMemo(() => buildZones(state, warehouse), [state, warehouse]);
+  const zones = useMemo(() => {
+    if (!zoneFilter || zoneFilter === "ALL") return rawZones;
+    return rawZones.filter((z) => z.id === zoneFilter || `Zone ${z.id}` === zoneFilter);
+  }, [rawZones, zoneFilter]);
   const locations = useMemo(() => state.locations.filter((location) => location.warehouse === warehouse), [state.locations, warehouse]);
   const products = naturalSort(state.products, (product) => product.name);
   const names = new Map(products.map((product) => [product.id, product.name]));
@@ -949,13 +953,20 @@ export default function WarehouseSpaceMap({ state, role, pendingId, setPendingId
 }
 
 /** Read-only scenario canvas: shares the Shelf Management location hierarchy and builder without its write actions. */
-export function SimulationWarehouseMap({ state, warehouse, lots, changed, selected, pickingPoint, dispatchPoint, colorMode, moves = [], pickCounts = {}, onSelect, onDropLocation, onPointChange, onMeasure } : {
+export function SimulationWarehouseMap({ state, warehouse, lots, changed, selected, pickingPoint, dispatchPoint, colorMode, zoneFilter = "ALL", moves = [], pickCounts = {}, targetStatuses = {}, compactLayout = false, onSelect, onDropLocation, onPointChange, onMeasure } : {
   state: MapState; warehouse: string; lots: Lot[]; changed: Set<string>; selected: string; pickingPoint: string; dispatchPoint: string;
-  colorMode: "occupancy" | "movement"; moves?: { from: string; to: string }[]; pickCounts?: Record<string, number>; onSelect: (location: Location) => void; onDropLocation: (from: string, to: string) => void;
+  colorMode: "occupancy" | "movement"; zoneFilter?: string; moves?: { from: string; to: string }[]; pickCounts?: Record<string, number>;
+  targetStatuses?: Record<string, { status: "safe" | "unsafe"; reason?: string }>;
+  compactLayout?: boolean;
+  onSelect: (location: Location) => void; onDropLocation: (from: string, to: string) => void;
   onPointChange?: (location: Location) => void; onMeasure: (positions: Record<string, { x: number; y: number }>) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const zones = useMemo(() => buildZones(state, warehouse), [state, warehouse]);
+  const rawZones = useMemo(() => buildZones(state, warehouse), [state, warehouse]);
+  const zones = useMemo(() => {
+    if (!zoneFilter || zoneFilter === "ALL") return rawZones;
+    return rawZones.filter((z) => z.id === zoneFilter || `Zone ${z.id}` === zoneFilter);
+  }, [rawZones, zoneFilter]);
   const positions = useRef<Record<string, { x: number; y: number }>>({});
   const counts = Object.values(pickCounts).filter((count) => count > 0).sort((a, b) => a - b);
   const low = counts[Math.floor(counts.length * .33)] || 0;
@@ -983,21 +994,23 @@ export function SimulationWarehouseMap({ state, warehouse, lots, changed, select
     const lot = lots.find((item) => item.location === id && item.qty > 0);
     return lot ? state.products.find((product) => product.id === lot.product)?.name || lot.product : "";
   };
-  return <div className={styles.simMapViewport}>
-    <div className={styles.simMapStage} ref={root}>
-      <svg className={styles.simMapArrows} aria-hidden="true"><defs><marker id="sim-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#1685f8" /></marker></defs>{moves.map((move, index) => {
+  return <div className={styles.simMapViewport} data-compact-layout={compactLayout || undefined}>
+    <div className={styles.simMapStage} data-compact-layout={compactLayout || undefined} ref={root}>
+      <svg className={styles.simMapArrows} aria-hidden="true"><defs><marker id="sim-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="var(--dp-primary)" /></marker></defs>{moves.map((move, index) => {
         const from = positions.current[move.from], dest = positions.current[move.to];
-        return from && dest ? <line key={`${move.from}-${move.to}-${index}`} x1={from.x * 20} y1={from.y * 20} x2={dest.x * 20} y2={dest.y * 20} stroke="#1685f8" strokeWidth="2" strokeDasharray="5 3" markerEnd="url(#sim-arrow)" /> : null;
+        return from && dest ? <line key={`${move.from}-${move.to}-${index}`} x1={from.x * 20} y1={from.y * 20} x2={dest.x * 20} y2={dest.y * 20} stroke="var(--dp-primary)" strokeWidth="2" strokeDasharray="5 3" markerEnd="url(#sim-arrow)" /> : null;
       })}</svg>
-      {zones.map((zone) => <section className={styles.simZone} key={zone.id}><header><strong>Zone {zone.id}</strong><span>{zone.racks.length} racks</span></header>
+      {zones.map((zone) => <section className={styles.simZone} data-compact-layout={compactLayout || undefined} key={zone.id}><header><strong>Zone {zone.id}</strong><span>{zone.racks.length} racks</span></header>
         <div className={styles.simRackGrid}>{zone.racks.map((rack) => <article className={styles.simRack} key={`${zone.id}-${rack.id}`}><header><b>Rack {rack.id}</b><span>{rack.sections.reduce((n, section) => n + section.units.length, 0)} bins</span></header>
           {rack.sections.map((section) => <div className={styles.simSection} key={section.id}><small>{section.id}</small>{section.rowGroups.map((row) => <div className={styles.simRow} key={row.number}><span>{row.name}</span><div className={styles.simBins}>{row.units.map((bin) => {
             const qty = occupied(bin.id), product = productName(bin.id), anchor = bin.id === pickingPoint ? "Picking" : bin.id === dispatchPoint ? "Dispatch" : "";
             const count = pickCounts[bin.id] || 0;
             const fill = bin.capacity > 0 ? qty / bin.capacity : 0;
             const tone = bin.blocked ? "blocked" : colorMode === "movement" ? count === 0 ? "movement-none" : count >= high ? "movement-fast" : count <= low ? "movement-slow" : "movement-medium" : fill >= 1 ? "full" : fill >= .55 ? "good" : qty > 0 ? "low" : "available";
-            return <button key={bin.id} data-sim-bin={bin.id} data-tone={tone} data-changed={changed.has(bin.id)} data-selected={selected === bin.id} title={`${bin.id} · ${product || (bin.blocked ? "Blocked" : "Available")} · ${qty}/${bin.capacity}`} draggable={Boolean(product)} onClick={() => onPointChange ? onPointChange(bin) : onSelect(bin)} onDragStart={(event) => { const sourceLot = lots.find((lot) => lot.location === bin.id && lot.qty > 0 && lot.qty > lot.reserved); if (sourceLot) event.dataTransfer.setData("text/plain", sourceLot.id); }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const lotId = event.dataTransfer.getData("text/plain"); const source = lots.find((lot) => lot.id === lotId); if (source) onDropLocation(source.location, bin.id); }}>
-              {anchor && <i>{anchor}</i>}<b>{bin.row != null && bin.column != null ? `R${bin.row}C${bin.column}` : bin.id.split("/").at(-1)}</b><strong>{product || (bin.blocked ? "Blocked" : "Available")}</strong><small>{qty}/{bin.capacity}</small>
+            const destination = targetStatuses[bin.id];
+            const title = `${bin.id} · ${product || (bin.blocked ? "Blocked" : "Available")} · ${qty}/${bin.capacity}${destination ? ` · ${destination.status === "safe" ? "Safe target" : `Unsafe: ${destination.reason || "Placement restriction"}`}` : ""}`;
+            return <button key={bin.id} data-sim-bin={bin.id} data-tone={tone} data-changed={changed.has(bin.id)} data-selected={selected === bin.id} data-placement-status={destination?.status} aria-label={title} title={title} draggable={Boolean(product)} onClick={() => onPointChange ? onPointChange(bin) : onSelect(bin)} onDragStart={(event) => { const sourceLot = lots.find((lot) => lot.location === bin.id && lot.qty > 0 && lot.qty > lot.reserved); if (sourceLot) event.dataTransfer.setData("text/plain", sourceLot.id); }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const lotId = event.dataTransfer.getData("text/plain"); const source = lots.find((lot) => lot.id === lotId); if (source) onDropLocation(source.location, bin.id); }}>
+              {anchor && <i>{anchor === "Picking" ? "P" : "D"}</i>}<b>{bin.row != null && bin.column != null ? `R${bin.row}C${bin.column}` : bin.id.split("/").at(-1)}</b>
             </button>;
           })}</div></div>)}</div>)}
         </article>)}</div>

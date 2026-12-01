@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Bell,
   Boxes,
+  Calculator,
   FileText,
   LayoutDashboard,
   RefreshCw,
@@ -24,6 +25,7 @@ const coreServices = [
   { icon: Route, title: "RouteSync", text: "Carry packed orders through delivery to proof of delivery.", features: ["Hand off packed orders to delivery", "Keep route and dispatch status visible", "Continue through proof-of-delivery workflows"], href: "https://routesync.dataspantechnologies.com/", external: true, cta: "Open RouteSync" },
   { icon: Bell, title: "Stock notifications", text: "Catch expiring, dead and low stock before it costs you.", features: ["Expiry and ageing stock alerts", "Dead-stock and non-moving signals", "Low-stock exceptions for quick review"], href: "/dashboard?page=Dashboard", cta: "Open stock notifications" },
   { icon: RefreshCw, title: "Restock analyser", text: "Turn stock signals into the next replenishment action.", features: ["Review minimum and maximum levels", "Compare demand with vendor lead times", "Prioritise the next purchase action"], href: "/dashboard?page=Vendor%20Management", cta: "Open restock analyser" },
+  { icon: Calculator, title: "Decision simulator", text: "Test warehouse decisions before changing live operations.", features: ["Compare product placement and storage capacity", "Simulate order volume and shipping capacity", "Check expiry risk and reorder needs"], href: "/dashboard?page=Decision%20Simulator", cta: "Open decision simulator" },
 ];
 
 export default function LandingPage() {
@@ -31,7 +33,8 @@ export default function LandingPage() {
     <main className="landing-page landing-core-page">
       <header className="landing-core-header landing-primary-header">
         <Link className="landing-core-brand" href="/" aria-label="Dataspan WMS home">
-          <span><strong>Dataspan <span>WMS</span></strong><small>by Dataspan Technologies</small></span>
+          <img src="/dataspan-logo.png" alt="Dataspan Technologies" />
+          <span className="landing-brand-product">WMS</span>
         </Link>
         <div className="landing-core-header-actions">
           <span className="landing-core-header-note">Connected warehouse operations</span>
